@@ -1,0 +1,4 @@
+import { ActivityIndicator, Text, TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
+import { colors } from '../theme/colors';
+export function ActionButton({title,onPress,loading,disabled,style}:{title:string;onPress:()=>void;loading?:boolean;disabled?:boolean;style?:ViewStyle}){return <TouchableOpacity activeOpacity={.82} disabled={disabled||loading} onPress={onPress} style={[s.button,(disabled&&s.disabled),style]}>{loading?<ActivityIndicator color="white"/>:<Text style={s.text}>{title}</Text>}</TouchableOpacity>}
+const s=StyleSheet.create({button:{height:54,borderRadius:16,backgroundColor:colors.primary,alignItems:'center',justifyContent:'center',shadowColor:colors.primary,shadowOpacity:.2,shadowRadius:12,shadowOffset:{width:0,height:6},elevation:4},disabled:{opacity:.55},text:{color:'white',fontSize:15,fontWeight:'700'}});
