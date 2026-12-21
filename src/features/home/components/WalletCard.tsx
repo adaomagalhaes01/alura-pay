@@ -4,9 +4,11 @@ import { Eye, EyeOff, Radio } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../../theme/colors';
+import { localStore } from '../../../services/localStore';
 
 export function WalletCard(){
   const [shown,setShown]=useState(true);
+  const demoBalance=localStore.getDemoBalance();
   return <Animated.View entering={FadeInDown.duration(650)} style={s.stage}>
     <Animated.View entering={FadeInDown.delay(100).duration(600)} style={[s.bankCard,s.cardOne]}>
       <LinearGradient colors={['#A58BEF','#7656D6','#6040BD']} start={{x:0,y:0}} end={{x:1,y:1}} style={s.cardFill}>
@@ -31,7 +33,7 @@ export function WalletCard(){
           <Radio size={23} color="#D9B99B" strokeWidth={1.8}/>
         </View>
         <View style={s.balanceRow}>
-          <View><Text style={s.balanceLabel}>Saldo disponível</Text><Animated.Text key={shown?'shown':'hidden'} entering={FadeIn.duration(180)} style={s.balance}>{shown?'125.000,00 Kz':'•••••••• Kz'}</Animated.Text></View>
+          <View><Text style={s.balanceLabel}>{demoBalance===null?'Saldo · integração pendente':'Saldo demonstrativo'}</Text><Animated.Text key={`${shown}-${demoBalance}`} entering={FadeIn.duration(180)} style={s.balance}>{shown?(demoBalance===null?'Indisponível':`${demoBalance.toLocaleString('pt-AO')},00 Kz`):'•••••• Kz'}</Animated.Text></View>
           <TouchableOpacity onPress={()=>setShown(v=>!v)} accessibilityLabel={shown?'Ocultar saldo':'Mostrar saldo'} style={s.eye}>
             {shown?<Eye size={19} color="white"/>:<EyeOff size={19} color="white"/>}
           </TouchableOpacity>

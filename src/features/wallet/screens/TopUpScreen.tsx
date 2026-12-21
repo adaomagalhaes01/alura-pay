@@ -2,36 +2,31 @@ import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Check, CreditCard, Landmark, Smartphone } from 'lucide-react-native';
+import { ArrowLeft, Check } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { ActionButton } from '../../../components/ActionButton';
 import { colors } from '../../../theme/colors';
-import { TopUpMethod, walletService } from '../../../services/wallet';
-
-const methods:{label:TopUpMethod;detail:string;icon:typeof CreditCard}[]=[
- {label:'Multicaixa Express',detail:'Pagamento por aplicação bancária',icon:Smartphone},
- {label:'Referência de pagamento',detail:'Referência emitida pelo prestador',icon:CreditCard},
- {label:'Transferência bancária',detail:'Transferência através do seu banco',icon:Landmark},
-];
+import { walletService } from '../../../services/wallet';
+import { localStore } from '../../../services/localStore';
 type Stage='amount'|'review'|'pending';
 export default function TopUpScreen(){
- const router=useRouter();const [stage,setStage]=useState<Stage>('amount');const [amount,setAmount]=useState('');const [method,setMethod]=useState<TopUpMethod|null>(null);const [busy,setBusy]=useState(false);const [reference,setReference]=useState('');
+ const router=useRouter();const [stage,setStage]=useState<Stage>('amount');const [amount,setAmount]=useState('');const [busy,setBusy]=useState(false);const [reference,setReference]=useState('');const demoBalance=localStore.getDemoBalance();
  const numeric=Number(amount.replace(/\./g,'').replace(',','.'));
- async function confirm(){if(!method||!Number.isFinite(numeric)||numeric<=0){Alert.alert('Verifique os dados','Introduza um valor válido e escolha um método de carregamento.');return}setBusy(true);const request=await walletService.requestTopUp(numeric,method);setBusy(false);setReference(request.reference);setStage('pending')}
+ async function confirm(){if(!Number.isFinite(numeric)||numeric<=0){Alert.alert('Verifique o valor','Introduza um valor válido para continuar.');return}setBusy(true);const request=await walletService.requestTopUp(numeric);setBusy(false);if(request.status==='unavailable'){Alert.alert('Carregamentos indisponíveis','A ALURA ainda não tem um prestador de pagamentos configurado. Nenhuma cobrança foi iniciada.');return}setReference(request.reference);setStage('pending')}
  return <SafeAreaView style={s.safe}>
    <View style={s.header}><TouchableOpacity onPress={()=>stage==='amount'?router.back():setStage(stage==='review'?'amount':'review')} style={s.back}><ArrowLeft size={19} color={colors.text}/></TouchableOpacity><Text style={s.headerTitle}>{stage==='pending'?'Pedido preparado':'Adicionar dinheiro'}</Text><View style={s.backPlaceholder}/></View>
    <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
      {stage==='amount'&&<Animated.View entering={FadeIn.duration(280)}>
        <Text style={s.title}>Adicionar dinheiro</Text><Text style={s.subtitle}>Escolha como pretende adicionar saldo à sua carteira.</Text>
-       <View style={s.balance}><Text style={s.balanceLabel}>Saldo actual</Text><Text style={s.balanceValue}>125.000,00 Kz</Text><Text style={s.demo}>Valor demonstrativo</Text></View>
+       <View style={s.balance}><Text style={s.balanceLabel}>Saldo actual</Text><Text style={s.balanceValue}>{demoBalance===null?'Indisponível':`${demoBalance.toLocaleString('pt-AO')},00 Kz`}</Text><Text style={s.demo}>{demoBalance===null?'A carteira ainda não está ligada a um serviço financeiro.':'Valor demonstrativo, não utilizável para pagamentos.'}</Text></View>
        <Text style={s.label}>Valor a carregar</Text><View style={s.amountInput}><TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0,00" placeholderTextColor={colors.muted} style={s.amountText}/><Text style={s.currency}>Kz</Text></View>
        <View style={s.quick}>{[2000,5000,10000,20000].map(value=><TouchableOpacity key={value} onPress={()=>setAmount(String(value))} style={[s.quickChip,numeric===value&&s.quickSelected]}><Text style={[s.quickText,numeric===value&&s.quickTextSelected]}>{value.toLocaleString('pt-PT')} Kz</Text></TouchableOpacity>)}</View>
-       <Text style={s.label}>Método de carregamento</Text>{methods.map(({label,detail,icon:Icon})=><TouchableOpacity key={label} onPress={()=>setMethod(label)} style={[s.method,method===label&&s.methodSelected]}><View style={[s.methodIcon,method===label&&s.methodIconSelected]}><Icon size={19} color={method===label?colors.primary:colors.muted}/></View><View style={s.methodInfo}><Text style={s.methodTitle}>{label}</Text><Text style={s.methodDetail}>{detail}</Text></View><View style={[s.radio,method===label&&s.radioSelected]}>{method===label&&<View style={s.radioDot}/>}</View></TouchableOpacity>)}
-       <Text style={s.note}>Demonstração da interface. Nenhum pagamento será iniciado nesta etapa.</Text>
-       <ActionButton title="Continuar" onPress={()=>{if(!Number.isFinite(numeric)||numeric<=0||!method){Alert.alert('Verifique os dados','Introduza um valor válido e escolha um método de carregamento.');return}setStage('review')}}/>
+       <Text style={s.label}>Método de carregamento</Text><View style={s.notice}><Text style={s.noticeTitle}>Nenhum método disponível</Text><Text style={s.noticeText}>Os carregamentos serão activados quando um prestador financeiro autorizado estiver integrado.</Text></View>
+       <Text style={s.note}>O saldo e os métodos apresentados são demonstrativos. Não há integração financeira activa.</Text>
+       <ActionButton title="Verificar disponibilidade" onPress={()=>confirm()} loading={busy}/>
      </Animated.View>}
-     {stage==='review'&&<Animated.View entering={FadeInRight.duration(280)}><Text style={s.title}>Confirmar carregamento</Text><Text style={s.subtitle}>Reveja os dados do pedido antes de continuar.</Text><View style={s.summary}><SummaryRow label="Valor a carregar" value={`${numeric.toLocaleString('pt-PT',{minimumFractionDigits:2})} Kz`}/><SummaryRow label="Método escolhido" value={method||'—'}/><SummaryRow label="Saldo actual demonstrativo" value="125.000,00 Kz"/><View style={s.summaryRule}/><SummaryRow label="Resumo" value="Pedido de carregamento"/></View><View style={s.notice}><Text style={s.noticeTitle}>Ainda sem confirmação</Text><Text style={s.noticeText}>Ao confirmar, será criado apenas um pedido demonstrativo. O saldo não será alterado e não será feita qualquer cobrança.</Text></View><ActionButton title="Confirmar carregamento" onPress={confirm} loading={busy}/></Animated.View>}
-     {stage==='pending'&&<Animated.View entering={FadeIn.duration(280)} style={s.pending}><View style={s.successIcon}><Check size={30} color={colors.primary}/></View><Text style={s.title}>Pedido preparado</Text><Text style={s.subtitle}>O pedido demonstrativo foi criado, mas o carregamento não foi efectuado.</Text><View style={s.summary}><SummaryRow label="Valor" value={`${numeric.toLocaleString('pt-PT',{minimumFractionDigits:2})} Kz`}/><SummaryRow label="Método" value={method||'—'}/><SummaryRow label="Estado" value="Pendente · demonstração"/><SummaryRow label="Referência de teste" value={reference}/></View><ActionButton title="Voltar à carteira" onPress={()=>router.replace('/home')}/></Animated.View>}
+     {stage==='review'&&<Animated.View entering={FadeInRight.duration(280)}><Text style={s.title}>Confirmar carregamento</Text><Text style={s.subtitle}>Reveja os dados do pedido antes de continuar.</Text><View style={s.summary}><SummaryRow label="Valor a carregar" value={`${numeric.toLocaleString('pt-PT',{minimumFractionDigits:2})} Kz`}/><SummaryRow label="Saldo actual" value="Indisponível"/><View style={s.summaryRule}/><SummaryRow label="Resumo" value="Pedido de carregamento"/></View><View style={s.notice}><Text style={s.noticeTitle}>Ainda sem confirmação</Text><Text style={s.noticeText}>Não há prestador financeiro configurado; nenhum pagamento foi iniciado e o saldo não será alterado.</Text></View><ActionButton title="Confirmar carregamento" onPress={confirm} loading={busy}/></Animated.View>}
+     {stage==='pending'&&<Animated.View entering={FadeIn.duration(280)} style={s.pending}><View style={s.successIcon}><Check size={30} color={colors.primary}/></View><Text style={s.title}>Pedido preparado</Text><Text style={s.subtitle}>O pedido demonstrativo foi criado, mas o carregamento não foi efectuado.</Text><View style={s.summary}><SummaryRow label="Valor" value={`${numeric.toLocaleString('pt-PT',{minimumFractionDigits:2})} Kz`}/><SummaryRow label="Estado" value="Pendente · demonstração"/><SummaryRow label="Referência de teste" value={reference}/></View><ActionButton title="Voltar à carteira" onPress={()=>router.replace('/home')}/></Animated.View>}
    </ScrollView>
  </SafeAreaView>;
 }

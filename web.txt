@@ -1,0 +1,171 @@
+Você é um engenheiro de software sénior/full-stack. Crie o PAINEL ADMINISTRATIVO WEB do produto ALURA Pay.
+
+## 1) Contexto do produto
+ALURA Pay é uma plataforma de mobilidade universitária e pagamento de transporte em Luanda, Angola. O slogan do produto é “A tua mobilidade, num só pagamento.”.
+O repositório atual contém apenas um protótipo mobile (React Native + Expo, TypeScript) com dados demo/local, sem backend real. O painel administrativo será uma aplicação WEB nova, independente do app mobile, consumindo uma API real.
+
+Domínio principal:
+- Utilizadores/passageiros com perfil académico (instituição, curso, campus).
+- Instituições e campus: apenas instituições localizadas em Luanda; catálogo configurável/atualizável; cursos não limitados a lista fixa; campus dependente da instituição e opcional quando desconhecido.
+- Carteira ALURA: uso exclusivo para transporte. Sem transferências pessoais, levantamentos, compras fora do transporte, crédito ou investimentos.
+- Movimentos financeiros: carregamentos, pagamentos, reembolsos; estados pending/confirmed/declined/cancelled/refunded.
+- Operadores de transporte, locais, rotas, viagens, tarifas e disponibilidade.
+- Reservas e bilhetes digitais com QR; estados de bilhete future/used/cancelled/expired.
+- Alertas operacionais: atraso, alteração de horário, alteração de terminal, indisponibilidade, cancelamento, interrupção.
+- Suporte/reclamações com referência única e estados open/under_analysis/awaiting_user/resolved/closed.
+- Notificações e FAQ administrável.
+
+## 2) Objetivo
+Construir um painel administrativo web para gestão operacional, financeira e de suporte do ALURA Pay. Apenas utilizadores com perfil ADMIN (ou perfis administrativos autorizados por RBAC) podem acessar. Passageiros comuns NÃO têm acesso.
+
+## 3) Stack obrigatória
+- Frontend: React JS (preferencialmente Vite + React 18+), JavaScript ou TypeScript (preferir TypeScript).
+- Estilos: Tailwind CSS.
+- Roteamento: React Router.
+- Gestão de dados remotos: TanStack Query (React Query) ou equivalente.
+- Formulários/validação: React Hook Form + Zod (ou equivalente).
+- Tabelas: TanStack Table ou implementação equivalente com paginação, ordenação e filtros.
+- Gráficos: Recharts ou equivalente.
+- Ícones: Lucide React.
+- Cliente HTTP: Axios ou fetch wrapper com interceptors.
+- Backend: NÃO implementar mock como solução final. Definir contratos de API REST (ou GraphQL) claros; pode usar mocks/MSW apenas para desenvolvimento local, com camada de serviço facilmente substituível pela API real.
+
+## 4) Autenticação e controle de acesso
+- Tela de login administrativa: email + palavra-passe.
+- Apenas contas com role administrativa podem entrar. Se um utilizador sem permissão administrativa autenticar, bloquear acesso e mostrar erro apropriado.
+- RBAC obrigatório. Roles sugeridas: `super_admin`, `admin`, `finance`, `support`, `operator_manager`. Permissões granulares por módulo/ação (view/create/update/delete/export/approve).
+- Sessão segura: access token curto + refresh token, logout, expiração, proteção de rotas privadas.
+- Suportar MFA para perfis privilegiados (desenhar fluxo/UI; integrar quando backend suportar).
+- Todas as ações críticas devem gerar registo de auditoria: quem, quando, ação, entidade, antes/depois, IP/dispositivo quando disponível.
+- Não expor segredos no frontend. Usar variáveis de ambiente para base URL da API.
+
+## 5) Layout e UX
+- Layout responsivo desktop-first, utilizável em tablet.
+- Sidebar fixa com navegação por módulos, topbar com busca global, notificações admin, perfil e logout.
+- Breadcrumbs, títulos de página, estados de loading, empty state, error state e confirmações para ações destrutivas.
+- Design limpo, profissional, acessível (contraste, foco visível, labels, aria quando necessário).
+- Paleta sugerida alinhada ao produto: primary #7656D6, primaryLight #A58BEF, dark #252238, background #F8F7FC, surface #FFFFFF, muted #9693A5, success #32B77A, error #E66B78.
+- Não usar emojis na interface.
+
+## 6) Módulos do painel
+
+### 6.1 Dashboard
+- KPIs: utilizadores ativos, saldo total em carteiras, carregamentos do período, pagamentos confirmados, reembolsos, reservas confirmadas, bilhetes emitidos/validados, reclamações abertas.
+- Gráficos: transações por dia, reservas por operador, estado das reclamações, top-ups por estado.
+- Filtros por período, operador, instituição e estado.
+- Alertas recentes e ações pendentes.
+
+### 6.2 Utilizadores e Perfis Académicos
+- Listagem com busca/filtros: nome, email, telefone, instituição, curso, campus, estado da conta, data de registo.
+- Detalhe do utilizador: dados pessoais, perfil académico, carteira, reservas, bilhetes, reclamações, histórico de atividade.
+- Ações admin: ativar/desativar conta, redefinir acesso (via fluxo seguro), editar perfil académico quando autorizado, visualizar auditoria.
+- Não permitir alteração destrutiva sem confirmação e auditoria.
+
+### 6.3 Instituições, Campus e Catálogo Académico
+- CRUD de instituições (apenas Luanda). Campos: nome, sigla, tipo, província fixa Luanda, estado ativo/inativo.
+- CRUD de campus por instituição.
+- Gestão de cursos como catálogo flexível (não limitar a lista fixa).
+- Validar regra: nenhuma instituição/campus de outra província.
+- Importação/exportação CSV opcional.
+
+### 6.4 Carteiras e Financeiro
+- Listagem de carteiras: utilizador, saldo, moeda (AOA/Kz), estado, última atividade.
+- Extrato de transações com filtros: tipo, estado, período, referência, utilizador, operador/viagem relacionada.
+- Gestão de carregamentos/top-ups: visualizar pedidos, estados e confirmação do provedor financeiro.
+- Gestão de reembolsos: solicitar/aprovar/rejeitar conforme permissão; sempre vinculado a pagamento/reserva elegível.
+- Reconciliação básica: visão de pendentes, confirmados, falhados, divergências.
+- Regra crítica: o admin NÃO pode “editar saldo” manualmente sem um lançamento de ajuste auditável, com motivo obrigatório, dupla confirmação e permissão específica.
+- Nunca apresentar transação pendente como concluída.
+
+### 6.5 Operadores, Locais, Rotas e Viagens
+- CRUD de operadores de transporte: nome, logo, contactos, estado, configuração de integração (metadados; sem inventar APIs).
+- CRUD de locais/pontos de Luanda: nome, município, província Luanda, tipo, coordenadas opcionais.
+- CRUD de rotas: origem, destino, operador, estado. Validar origem != destino e ambos em Luanda.
+- CRUD de viagens/horários: rota, partida, chegada, preço, capacidade, disponibilidade, estado.
+- Dados de demonstração devem ser explicitamente marcados como “DEMO”.
+- Não inventar horários, preços, disponibilidade ou integrações reais.
+
+### 6.6 Reservas e Bilhetes
+- Listagem de reservas: referência, utilizador, operador, rota, data, lugares, valor, estado, pagamento associado.
+- Detalhe da reserva: passageiros, idempotency key, confirmação financeira, confirmação do operador, histórico de estados.
+- Bilhetes: código único, QR token/id, estado, emissão, expiração, validação, uso.
+- Gestão de cancelamentos: respeitar elegibilidade; registar motivo, estado e reembolso associado.
+- Validação QR/logs: mostrar tentativas de validação, resultado, motivo de rejeição, prevenção de reuso.
+- Regra crítica: não emitir bilhete válido sem confirmação financeira e confirmação de reserva.
+
+### 6.7 Alertas e Notificações
+- Criar/editar/publicar alertas operacionais por operador, rota ou viagem.
+- Tipos: atraso, alteração de horário, alteração de terminal, indisponibilidade, cancelamento, interrupção.
+- Ao publicar alerta, identificar passageiros/reservas afetadas e disparar notificação (via API).
+- Histórico de alertas e estado de entrega de notificações.
+- Não permitir alertas falsos sem origem/contexto; exigir título, mensagem, tipo, entidade afetada e autor.
+
+### 6.8 Suporte e FAQ
+- Fila de reclamações/tickets: referência, utilizador, categoria, descrição, estado, prioridade, responsável, datas.
+- Categorias: reservas, pagamentos, carregamentos, bilhetes, QR code, operadores, outros.
+- Fluxo de atendimento: atribuir, responder, pedir informação, resolver, fechar, reabrir com auditoria.
+- FAQ/Centro de ajuda: CRUD de categorias e artigos, publicado/rascunho, ordem, atualização.
+- Respostas devem ser rastreáveis; não apagar histórico de atendimento.
+
+### 6.9 Relatórios e Auditoria
+- Relatórios exportáveis (CSV/XLSX/PDF conforme viabilidade): financeiro, reservas, bilhetes, utilizadores, suporte, operadores.
+- Filtros por período, operador, instituição, estado.
+- Log de auditoria global: filtro por ator, ação, entidade, intervalo.
+- Métricas de conformidade: transações pendentes antigas, bilhetes inválidos tentados, reservas sem confirmação, reembolsos pendentes.
+
+## 7) Modelo de dados (referência)
+Implementar/consumir modelos compatíveis com:
+- User(id, fullName, email, phone, avatar, role, status, createdAt)
+- AcademicProfile(id, userId, institutionId, course, campusId?)
+- Institution(id, name, acronym?, type, province='Luanda', status)
+- Campus(id, institutionId, name, status)
+- Wallet(id, userId, balance, currency='AOA', status)
+- WalletTransaction(id, walletId, type, amount, status, reference, relatedReservationId?, providerRef?, createdAt)
+- TransportOperator(id, name, logo, status)
+- Location(id, name, municipality, province='Luanda', latitude?, longitude?, type)
+- Route(id, originLocationId, destinationLocationId, operatorId, status)
+- Trip(id, routeId, departureTime, arrivalTime, price, capacity, availability, status)
+- Reservation(id, userId, tripId, passengerDetails, totalAmount, paymentId?, status, idempotencyKey, createdAt)
+- Ticket(id, reservationId, uniqueCode, qrToken, status, issuedAt, expiresAt?, validatedAt?)
+- ServiceAlert(id, operatorId?, routeId?, tripId?, type, title, message, createdAt, createdBy)
+- SupportTicket(id, userId, category, description, status, reference, assignedTo?, createdAt, updatedAt)
+- Notification(id, userId?, type, title, message, readAt?, createdAt)
+- AuditLog(id, actorId, action, entityType, entityId, before?, after?, reason?, createdAt)
+
+## 8) Regras de negócio obrigatórias
+- Acesso admin-only: middleware/guard no frontend e autorização no backend.
+- Luanda-only: bloquear criação/edição de locais, instituições, rotas e viagens fora de Luanda.
+- Carteira transporte-only: não criar funcionalidades de transferência P2P, levantamento ou pagamentos genéricos.
+- Saldo só muda após confirmação financeira; toda alteração financeira precisa de referência e trilha auditável.
+- Reserva não é confirmada apenas por clique; depende de confirmação financeira + confirmação do operador.
+- Bilhete não pode ser emitido sem reserva confirmada.
+- QR deve ser único, validável, com prevenção de reuso e registo de validação.
+- Usar idempotência em operações financeiras/críticas.
+- Não apresentar dados simulados como reais; marcar DEMO claramente.
+- Não inventar APIs/parcerias/horários/disponibilidade.
+- Preservar privacidade: mostrar apenas dados necessários, mascarar dados sensíveis quando aplicável.
+
+## 9) Requisitos não funcionais
+- Código limpo, modular, componentizado e reutilizável.
+- Separar camadas: pages, components, features, services/api, hooks, types, utils, guards.
+- Tratamento de erros consistente e mensagens claras.
+- Loading/skeletons, paginação server-side, filtros persistíveis na URL quando útil.
+- Testes mínimos: unitários para regras críticas e componentes principais; e2e para login, acesso negado e fluxo financeiro crítico.
+- Preparar para i18n (pt-AO/pt-PT) e formatação de moeda Kz/AOA.
+- Performance: evitar renders desnecessários, cache com React Query, lazy loading de rotas.
+
+## 10) Entregáveis
+1. Código-fonte do painel web React + Tailwind.
+2. Estrutura de pastas e README com setup, variáveis de ambiente e scripts.
+3. Contrato de API (OpenAPI/Swagger ou documentação Markdown) para todos os módulos.
+4. Mapa de permissões RBAC por role.
+5. Lista de regras de negócio implementadas e pontos que dependem de backend real.
+6. Dados seed/demo claramente marcados como DEMO, nunca apresentados como produção.
+
+## 11) Critérios de aceitação
+- Usuário não-admin não consegue acessar nenhuma rota `/admin`.
+- Admin consegue gerir utilizadores, instituições/campus, operadores/locais/rotas/viagens, reservas/bilhetes, alertas, suporte/FAQ e visualizar financeiro/auditoria conforme permissões.
+- Todas as ações críticas geram auditoria.
+- Nenhuma regra de Luanda-only ou carteira transporte-only é violada.
+- UI responsiva, consistente, com estados de loading/erro/vazio.
+- Build sem erros e documentação de execução incluída.

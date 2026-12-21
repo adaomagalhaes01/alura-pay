@@ -30,11 +30,30 @@ const seed = {
     { id: uid(), client: 'Paulo Jorge', consultant: 'Dra. Maria Costa', service: 'Consultoria mobilidade', date: '2026-03-10', status: 'Agendada', notes: '' },
     { id: uid(), client: 'Elsa Domingos', consultant: 'Dr. João Lima', service: 'Gestão de plano', date: '2026-03-12', status: 'Pendente', notes: '' },
   ],
+  bookings: [
+    { id: uid(), code: 'ALU-1042', passenger: 'Ana Manuel', origin: 'Universidade', destination: 'Maianga', date: '2026-03-05', time: '07:30', seat: 'A12', ticket: 'Estudante', price: 300, status: 'Confirmada', payment: 'Pago' },
+    { id: uid(), code: 'ALU-1043', passenger: 'Paulo Jorge', origin: 'Kinaxixe', destination: 'Universidade', date: '2026-03-05', time: '08:15', seat: 'B04', ticket: 'Normal', price: 500, status: 'Pendente', payment: 'Pendente' },
+    { id: uid(), code: 'ALU-1044', passenger: 'Carla Silva', origin: 'Maianga', destination: 'Alvalade', date: '2026-03-06', time: '12:40', seat: 'C21', ticket: 'Estudante', price: 300, status: 'Confirmada', payment: 'Pago' },
+    { id: uid(), code: 'ALU-1045', passenger: 'Elsa Domingos', origin: 'Universidade', destination: 'Sambizanga', date: '2026-03-07', time: '16:10', seat: 'D08', ticket: 'Normal', price: 500, status: 'Concluída', payment: 'Pago' },
+    { id: uid(), code: 'ALU-1046', passenger: 'Mateus Pedro', origin: 'Rangel', destination: 'Universidade', date: '2026-03-08', time: '06:50', seat: 'A03', ticket: 'Promocional', price: 200, status: 'Cancelada', payment: 'Reembolsado' },
+    { id: uid(), code: 'ALU-1047', passenger: 'Carla Silva', origin: 'Universidade', destination: 'Kinaxixe', date: '2026-03-09', time: '18:00', seat: 'B17', ticket: 'Estudante', price: 300, status: 'Confirmada', payment: 'Pago' },
+  ],
 };
 
 function load() {
-  try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch {}
-  localStorage.setItem(KEY, JSON.stringify(seed));
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      let changed = false;
+      Object.keys(seed).forEach(key => {
+        if (!Array.isArray(data[key])) { data[key] = seed[key]; changed = true; }
+      });
+      if (changed) save(data);
+      return data;
+    }
+  } catch {}
+  save(seed);
   return seed;
 }
 function save(data) { localStorage.setItem(KEY, JSON.stringify(data)); }

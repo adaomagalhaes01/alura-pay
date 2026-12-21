@@ -4,17 +4,18 @@ import { Activity, ArrowRight, CircleHelp, House, LogOut, Settings2, UserRound, 
 import type { LucideIcon } from 'lucide-react-native';
 import Animated, { SharedValue, interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import { colors } from '../../../theme/colors';
+import { localStore } from '../../../services/localStore';
 import type { TabName } from './BottomNavigation';
 
 type Entry={title:string;icon:LucideIcon;tab?:TabName;action?:'settings'|'help'|'logout'};
 const primary:Entry[]=[{title:'Início',icon:House,tab:'home'},{title:'Minha Carteira',icon:WalletCards,tab:'wallet'},{title:'Actividades',icon:Activity,tab:'activity'},{title:'Perfil',icon:UserRound,tab:'profile'}];
 export function SideDrawer({progress,selected,onSelect,onAction}:{progress:SharedValue<number>;selected:TabName;onSelect:(tab:TabName)=>void;onAction:(action:'settings'|'help'|'logout')=>void}){
- const {width}=useWindowDimensions();const drawerWidth=Math.min(width*.84,360);
+ const {width}=useWindowDimensions();const drawerWidth=Math.min(width*.84,360);const account=localStore.getAccount();
  const animated=useAnimatedStyle(()=>({transform:[{translateX:interpolate(progress.value,[0,1],[-drawerWidth,0])}]}));
  return <Animated.View style={[s.drawer,{width:drawerWidth},animated]}><SafeAreaView style={s.safe}>
    <View style={s.profileHead}>
-     <View style={s.avatar}><Text style={s.avatarText}>A</Text></View>
-     <View style={s.identity}><Text style={s.name}>Adão</Text><Text style={s.caption}>Conta ALURA Pay</Text></View>
+     <View style={s.avatar}><Text style={s.avatarText}>{account?.fullName.charAt(0).toLocaleUpperCase()||'A'}</Text></View>
+     <View style={s.identity}><Text style={s.name}>{account?.fullName||'Passageiro'}</Text><Text style={s.caption}>Conta ALURA Pay</Text></View>
      <TouchableOpacity onPress={()=>onSelect('profile')} style={s.profileButton} accessibilityLabel="Abrir perfil"><ArrowRight size={17} color={colors.primary}/></TouchableOpacity>
    </View>
    <View style={s.separator}/>

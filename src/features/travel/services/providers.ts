@@ -1,4 +1,5 @@
 import type { TransportProvider, TransportTrip, TripSearch } from './types';
+import { isLuandaLocation } from '../../../data/luandaLocations';
 
 // Dados de interface, não representam horários, rotas, preços ou disponibilidade confirmados.
 export const rosalinaExpress:TransportProvider={
@@ -10,4 +11,7 @@ export const rosalinaExpress:TransportProvider={
 
 // Registo extensível para integrar outras transportadoras através das suas APIs oficiais.
 export const transportProviders:TransportProvider[]=[rosalinaExpress];
-export async function searchTransportTrips(search:TripSearch){return (await Promise.all(transportProviders.map(provider=>provider.searchTrips(search)))).flat()}
+export async function searchTransportTrips(search:TripSearch){
+  if(!isLuandaLocation(search.origin)||!isLuandaLocation(search.destination)||search.origin.trim().toLocaleLowerCase('pt-AO')===search.destination.trim().toLocaleLowerCase('pt-AO')) return [];
+  return (await Promise.all(transportProviders.map(provider=>provider.searchTrips(search)))).flat();
+}
